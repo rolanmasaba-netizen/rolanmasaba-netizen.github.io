@@ -491,4 +491,9 @@
   function packAll(){ document.querySelectorAll('.gallery').forEach(function(g){ packGrid(g,{tall:1,wide:1.2,keep:1}); }); }
   packAll(); window.addEventListener('load',packAll); window.addEventListener('resize',function(){ clearTimeout(packAll.t); packAll.t=setTimeout(packAll,150); });
 </script>
+<script>window.FX = {"words": ["итальянская кухня", "бизнес-ланч", "винная карта", "летняя веранда", "пицца"], "leaves": ["🍕", "🍝", "🍷", "🧀", "🌿"]};</script>
+<script src="js/anime.min.js" defer></script>
+<script src="js/motion.js" defer></script>
+<script src="js/live.js" defer></script>
+<script src="js/kokonut.js" defer></script>
 </body></html>
