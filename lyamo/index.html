@@ -91,6 +91,8 @@
   .dishes{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
   .dish{border-radius:var(--r);overflow:hidden;text-align:left;position:relative;aspect-ratio:3/4;display:block;color:#fff;box-shadow:0 14px 34px rgba(0,0,0,.3)}
   .dish:first-child{grid-column:span 2;aspect-ratio:4/3}
+  /* чётное число блюд: последняя карточка на всю ширину, без одинокой в ряду */
+  .dish:first-child:nth-last-child(2n) ~ .dish:last-child{grid-column:span 2;aspect-ratio:4/3}
   .dish .ph{position:absolute;inset:0}
   .dish img{width:100%;height:100%;object-fit:cover;transition:transform .6s}
   .dish:hover img{transform:scale(1.08)}
@@ -130,7 +132,7 @@
   .try-foot{margin-top:16px;padding-top:16px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
   .try-foot p{flex:1;min-width:220px;color:var(--muted);font-size:14px}
 
-  .gallery{display:grid;grid-template-columns:repeat(2,1fr);grid-auto-rows:180px;gap:8px}
+  .gallery{display:grid;grid-template-columns:repeat(2,1fr);grid-auto-rows:180px;gap:8px;grid-auto-flow:dense}
   .gallery button{border-radius:18px;overflow:hidden;position:relative}
   .gallery button.big{grid-row:span 2}
   .gallery button:first-child{grid-column:span 2;grid-row:span 2}
@@ -191,7 +193,14 @@
   @media (min-width:760px){
     body{padding-bottom:0} .fab{display:none}
     .ratings{grid-template-columns:repeat(2,minmax(0,300px))}
-    .dishes{grid-template-columns:repeat(4,1fr)} .dish:first-child{grid-row:span 2;aspect-ratio:auto}
+    .dishes{grid-template-columns:repeat(4,1fr);grid-auto-rows:calc((min(100vw,1180px) - 72px) / 3)} .dish{aspect-ratio:auto} .dish:first-child{grid-row:span 2;aspect-ratio:auto}
+    /* последний ряд блюд всегда полный: 4n+1 — ровно; 4n+2 — 2-я и две последние широкие; 4n+3 — две последние; 4n — последняя */
+    .dish:first-child:nth-last-child(4n+6) + .dish,
+    .dish:first-child:nth-last-child(4n+6) ~ .dish:nth-last-child(-n+2),
+    .dish:first-child:nth-last-child(4n+7) ~ .dish:nth-last-child(-n+2),
+    .dish:first-child:nth-last-child(4n+4) ~ .dish:last-child,
+    .dish:first-child:nth-last-child(3) ~ .dish{grid-column:span 2;aspect-ratio:auto}
+    .hero{min-height:calc(100svh - 90px)}
     .strip button{width:240px;height:300px}
     .gallery{grid-template-columns:repeat(4,1fr);grid-auto-rows:220px}
     .rv{flex-basis:32%}
@@ -371,7 +380,7 @@
   <div class="wrap">
     <div class="final">
       <img loading="lazy" src="img/facade.jpg" alt="">
-      <span class="eyebrow" style="color:var(--accent-l)">Ждём вас</span>
+      <span class="eyebrow">Ждём вас</span>
       <h2>Приходите в «ЛяМо»</h2>
       <p>Ежедневно 09:00–21:00 · д. Шмидтово, Центральная улица, 1в</p>
       <a class="btn btn-main" href="tel:+79870273837">📞 +7 987 027-38-37</a>
@@ -459,6 +468,30 @@
   (function(){ var s=[].slice.call(document.querySelectorAll('.slides img')), d=document.getElementById('dots'), k=0; if(s.length<2) return;
     s.forEach(function(_,j){ var i=document.createElement('i'); if(j===0) i.className='on'; d.appendChild(i); });
     var dd=[].slice.call(d.children); setInterval(function(){ s[k].classList.remove('on'); dd[k].classList.remove('on'); k=(k+1)%s.length; s[k].classList.add('on'); dd[k].classList.add('on'); }, 5000); })();
+  // Вёрстка плиток: без дыр и без одинокой последней плитки в ряду — подбираем минимум растяжек (span) и ставим явные позиции.
+  // Без JS остаётся обычная раскладка grid-auto-flow:dense.
+  function packGrid(g,o){
+    var kids=[].slice.call(g.children); kids.forEach(function(k){k.style.gridArea=''}); if(kids.length<2) return;
+    var cols=getComputedStyle(g).gridTemplateColumns.split(' ').length; if(cols<2) return;
+    var sp=function(v){var m=/span (\d+)/.exec(v); return m?+m[1]:1}, n=kids.length-1;
+    var base=kids.map(function(k){var s=getComputedStyle(k); return [Math.min(Math.max(sp(s.gridColumnStart),sp(s.gridColumnEnd)),cols),Math.max(sp(s.gridRowStart),sp(s.gridRowEnd))]});
+    function lay(sz){ var occ=[],pos=[],busy=function(y,x){return occ[y]&&occ[y][x]!==undefined};
+      sz.forEach(function(s,i){ for(var r=0;;r++) for(var c=0;c+s[0]<=cols;c++){ var ok=true;
+        for(var y=r;y<r+s[1]&&ok;y++) for(var x=c;x<c+s[0];x++) if(busy(y,x)){ok=false;break}
+        if(ok){ for(y=r;y<r+s[1];y++){ occ[y]=occ[y]||[]; for(x=c;x<c+s[0];x++) occ[y][x]=i; } pos.push([r,c]); return; } } });
+      for(var y=0;y<occ.length;y++) for(var x=0;x<cols;x++) if(!busy(y,x)) return null;
+      var row=occ[pos[n][0]]; return {pos:pos,alone:row.every(function(v){return v===n})}; }
+    var best=null;
+    function test(sz,cost){ var L=lay(sz); if(!L) return; var s=cost+(L.alone?1.5:0); if(!best||s<best.s) best={s:s,sz:sz.slice(),L:L}; }
+    function opts(i,s){ var r=[]; if(s[0]===1&&s[1]===1){ r.push([[1,2],o.tall]); if(cols>1) r.push([[2,1],o.wide]); } else if(s[0]===1&&s[1]===2) r.push([[1,1],2]); return r; }
+    function dfs(from,left,sz,cost){ test(sz,cost); if(!left||(best&&best.s===0)) return;
+      for(var i=from;i<=n;i++){ if(i===0&&o.keep) continue; opts(i,sz[i]).forEach(function(op){ var keep=sz[i]; sz[i]=op[0]; dfs(i+1,left-1,sz,cost+op[1]+.05*(n-i)/n); sz[i]=keep; }); } }
+    dfs(0,3,base.slice(),0);
+    if(!best||best.s===0) return;
+    kids.forEach(function(k,i){ var p=best.L.pos[i],s=best.sz[i]; k.style.gridArea=(p[0]+1)+' / '+(p[1]+1)+' / span '+s[1]+' / span '+s[0]; });
+  }
+  function packAll(){ document.querySelectorAll('.gallery').forEach(function(g){ packGrid(g,{tall:1,wide:1.2,keep:1}); }); }
+  packAll(); window.addEventListener('resize',function(){ clearTimeout(packAll.t); packAll.t=setTimeout(packAll,150); });
 </script>
 <script>window.FX = {"words": ["пекарня", "кулинария", "пироги и пирожки", "доставка еды", "бизнес-ланч"], "leaves": ["🥖", "🥐", "🥧", "🍞", "🌾"]};</script>
 <script src="js/anime.min.js" defer></script>
