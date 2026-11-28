@@ -44,6 +44,8 @@
   @keyframes zoom{from{transform:scale(1.12)}to{transform:scale(1)}}
   .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.08) 0%,rgba(0,0,0,.3) 40%,color-mix(in srgb,var(--dark) 94%,transparent) 100%)}
   .hero .wrap{position:relative;z-index:1;padding-bottom:44px;width:100%}
+  /* мобильный: hero = экран минус плашка+меню (~106px), кнопки выше липкой панели звонка .fab (~68px) */
+  @media (max-width:759px){.hero{min-height:calc(100svh - 106px)} .hero .wrap{padding-bottom:calc(96px + env(safe-area-inset-bottom))}}
   .badge{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.18);backdrop-filter:blur(6px);border-radius:99px;padding:7px 14px;font-size:14px;font-weight:700}
   .dot{width:9px;height:9px;border-radius:50%;background:#7ef09a;box-shadow:0 0 0 0 rgba(126,240,154,.7);animation:pulse 2s infinite}
   .dot.closed{background:#ffad98;animation:none}
@@ -140,6 +142,7 @@
   .final img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   .final::before{content:"";position:absolute;inset:0;background:color-mix(in srgb,var(--dark) 75%,transparent);z-index:1}
   .final > *:not(img){position:relative;z-index:2}
+  .final .eyebrow{color:#fff;opacity:.9}
   .final h2{font-size:36px;color:#fff} .final p{opacity:.9;margin:8px 0 22px}
   footer{text-align:center;color:var(--muted);font-size:12px;padding:0 20px 30px}
   .fab{position:fixed;left:12px;right:12px;bottom:12px;z-index:30;display:flex;gap:8px;padding-bottom:env(safe-area-inset-bottom)}
@@ -447,7 +450,7 @@
   <div class="wrap">
     <div class="final">
       <img loading="lazy" src="img/hall.jpg" alt="">
-      <span class="eyebrow" style="color:var(--accent-l)">Ждём вас</span>
+      <span class="eyebrow">Ждём вас</span>
       <h2>Приходите в «Культура кофе»</h2>
       <p>Ежедневно 08:30–22:00 · Уфа, бульвар Давлеткильдеева, 1</p>
       <a class="btn btn-main" href="tel:+79656692899">📞 +7 965 669-28-99</a>
@@ -488,13 +491,17 @@
 <div class="toast" id="toast"></div>
 
 <script>
-  var PHONE='+7 965 669-28-99', OPEN=510, CLOSE=1320; // минуты, время Уфы (UTC+5)
+  var PHONE='+7 965 669-28-99', OPEN=510, CLOSE=1320; // минуты, время Уфы (UTC+5); массивы — с воскресенья
   (function(){
-    if(OPEN<0){ document.getElementById('dot').style.display='none'; return; } // часы не подтверждены — статус не показываем
-    var n=new Date(), u=new Date(n.getTime()+n.getTimezoneOffset()*6e4+5*36e5), m=u.getHours()*60+u.getMinutes();
-    var open = (m>=OPEN&&m<CLOSE) || (CLOSE>1440 && m<CLOSE-1440);
-    document.getElementById('status').textContent = open ? 'Открыто до 22:00' : 'Закрыто · откроемся в 08:30';
-    if(!open) document.getElementById('dot').classList.add('closed');
+    if(!OPEN.length && OPEN<0){ document.getElementById('dot').style.display='none'; return; } // часы не подтверждены
+    var n=new Date(), u=new Date(n.getTime()+n.getTimezoneOffset()*6e4+5*36e5), d=u.getDay(), pd=(d+6)%7, m=u.getHours()*60+u.getMinutes();
+    var oAt=function(k){return OPEN.length?OPEN[k]:OPEN}, cAt=function(k){return CLOSE.length?CLOSE[k]:CLOSE};
+    var p2=function(x){return (x<10?'0':'')+x}, f=function(x){return x===1440?'24:00':p2(Math.floor((x%1440)/60))+':'+p2(x%60)};
+    var cl=null;
+    if(cAt(pd)>1440 && m<cAt(pd)-1440) cl=cAt(pd);
+    else if(m>=oAt(d) && (cAt(d)>1440 || m<cAt(d))) cl=cAt(d);
+    document.getElementById('status').textContent = cl!==null ? 'Открыто до '+f(cl) : 'Закрыто · откроемся в '+f(m<oAt(d)?oAt(d):oAt((d+1)%7));
+    if(cl===null) document.getElementById('dot').classList.add('closed');
   })();
   document.querySelectorAll('.tab').forEach(function(b){b.onclick=function(){
     document.querySelectorAll('.tab').forEach(function(x){x.classList.toggle('on',x===b)});
@@ -551,7 +558,7 @@
     kids.forEach(function(k,i){ var p=best.L.pos[i],s=best.sz[i]; k.style.gridArea=(p[0]+1)+' / '+(p[1]+1)+' / span '+s[1]+' / span '+s[0]; });
   }
   function packAll(){ document.querySelectorAll('.gallery').forEach(function(g){ packGrid(g,{tall:1,wide:1.2,keep:0}); }); document.querySelectorAll('.reviews').forEach(function(g){ packGrid(g,{tall:1.5,wide:1,keep:0}); }); }
-  packAll(); window.addEventListener('resize',function(){ clearTimeout(packAll.t); packAll.t=setTimeout(packAll,150); });
+  packAll(); window.addEventListener('load',packAll); window.addEventListener('resize',function(){ clearTimeout(packAll.t); packAll.t=setTimeout(packAll,150); });
 </script>
 </body>
 </html>

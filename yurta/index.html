@@ -61,7 +61,7 @@
   .hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 60%;animation:zoom 18s ease-out both}
   @keyframes zoom{from{transform:scale(1.12)}to{transform:scale(1)}}
   .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,24,49,.15) 0%,rgba(8,24,49,.35) 40%,rgba(8,24,49,.95) 100%)}
-  .hero .wrap{position:relative;z-index:1;padding-bottom:44px;width:100%}
+  .hero .wrap{position:relative;z-index:1;padding-bottom:calc(96px + env(safe-area-inset-bottom));width:100%}
   .badge{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.18);backdrop-filter:blur(6px);border-radius:99px;padding:7px 14px;font-size:14px;font-weight:700}
   .dot{width:9px;height:9px;border-radius:50%;background:#7ef09a;box-shadow:0 0 0 0 rgba(126,240,154,.7);animation:pulse 2s infinite}
   .dot.closed{background:#ffad98;animation:none}
@@ -95,7 +95,10 @@
   .news b{font-size:34px;line-height:1}
   .news span{font-size:15px;line-height:1.4}
 
-  .dishes{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  .dishes{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;grid-auto-flow:dense}
+  /* нечётное число блюд на мобильном — последнее во всю ширину */
+  .dishes > .dish:last-child:nth-child(odd){grid-column:1 / -1}
+  .dishes > .dish:last-child:nth-child(odd) .ph{aspect-ratio:2/1}
   .dish{background:#fff;border-radius:var(--r);overflow:hidden;text-align:left;border:1px solid var(--line);transition:transform .2s,box-shadow .2s;display:flex;flex-direction:column}
   .dish:hover{transform:translateY(-4px);box-shadow:0 14px 30px rgba(8,24,49,.14)}
   .dish .ph{aspect-ratio:1;overflow:hidden;position:relative}
@@ -116,14 +119,14 @@
   .try-foot{margin-top:16px;padding-top:16px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
   .try-foot p{flex:1;min-width:220px;color:var(--muted);font-size:14px}
 
-  .gallery{display:grid;grid-template-columns:repeat(2,1fr);grid-auto-rows:170px;gap:10px}
+  .gallery{display:grid;grid-template-columns:repeat(2,1fr);grid-auto-rows:170px;gap:10px;grid-auto-flow:dense}
   .gallery button{border-radius:16px;overflow:hidden;position:relative}
   .gallery button.big{grid-row:span 2}
   .gallery img{width:100%;height:100%;object-fit:cover;transition:transform .4s}
   .gallery button:hover img{transform:scale(1.06)}
   .gallery .more{position:absolute;inset:0;background:rgba(8,24,49,.55);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px}
 
-  .reviews{display:grid;gap:12px}
+  .reviews{display:grid;gap:12px;grid-auto-flow:dense}
   .rv{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:18px;display:flex;flex-direction:column;gap:10px}
   .rv.photo{padding:0;overflow:hidden}
   .rv.photo button{display:block;aspect-ratio:4/3;overflow:hidden}
@@ -147,11 +150,12 @@
   .map{border-radius:var(--r);overflow:hidden;border:1px solid var(--line);min-height:320px;background:#eee}
   .map iframe{width:100%;height:100%;min-height:320px;border:0;display:block}
 
-  .final{position:relative;border-radius:28px;overflow:hidden;color:#fff;text-align:center;padding:60px 22px;margin-bottom:40px}
+  .final{position:relative;border-radius:28px;overflow:hidden;color:#fff;text-align:center;padding:60px 22px;margin-bottom:40px;background:var(--navy-d)}
   .final img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   .final::before{content:"";position:absolute;inset:0;background:rgba(8,24,49,.75);z-index:1}
   .final > *:not(img){position:relative;z-index:2}
   .final h2{font-size:36px;color:#fff}
+  .final .eyebrow{color:var(--gold-l);background:rgba(8,24,49,.6);padding:5px 12px;border-radius:99px}
   .final p{opacity:.9;margin:8px 0 22px}
 
   footer{text-align:center;color:var(--muted);font-size:12px;padding:0 20px 30px}
@@ -188,10 +192,18 @@
   @media (min-width:760px){
     body{padding-bottom:0}
     .fab{display:none}
-    .hero{min-height:82vh}
+    .hero{min-height:min(82vh,calc(100vh - 96px))}
+    .hero .wrap{padding-bottom:44px}
     .hero h1{font-size:128px}
     .ratings{grid-template-columns:repeat(2,minmax(0,300px))}
-    .dishes{grid-template-columns:repeat(3,1fr)}
+    .dishes{grid-template-columns:repeat(6,1fr)}
+    .dishes > .dish, .dishes > .dish:last-child:nth-child(odd){grid-column:span 2}
+    .dishes > .dish:last-child:nth-child(odd) .ph{aspect-ratio:1}
+    /* по 3 в ряд; хвост из 2 — по половине ряда, хвост из 1 — последние 4 карточки по две в ряд */
+    .dishes:has(> .dish:last-child:nth-child(3n+2)) > .dish:nth-last-child(-n+2),
+    .dishes:has(> .dish:last-child:nth-child(3n+1)) > .dish:nth-last-child(-n+4){grid-column:span 3}
+    .dishes:has(> .dish:last-child:nth-child(3n+2)) > .dish:nth-last-child(-n+2) .ph,
+    .dishes:has(> .dish:last-child:nth-child(3n+1)) > .dish:nth-last-child(-n+4) .ph{aspect-ratio:3/2}
     .gallery{grid-template-columns:repeat(4,1fr);grid-auto-rows:220px}
     .reviews{grid-template-columns:repeat(3,1fr)}
     .rv.photo{grid-row:span 2}
@@ -385,7 +397,7 @@
   <div class="wrap">
     <div class="final">
       <img loading="lazy" src="img/khushuur-tea.jpg" alt="">
-      <span class="eyebrow" style="color:var(--gold-l)">Ждём вас</span>
+      <span class="eyebrow">Ждём вас</span>
       <h2>Забронируйте столик</h2>
       <p>Позвоните — подскажем свободное время и что попробовать в первый раз.</p>
       <a class="btn btn-gold" href="tel:+79871420303">📞 +7 987 142-03-03</a>
@@ -488,6 +500,31 @@
   // Появление
   var io='IntersectionObserver' in window ? new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.1}) : null;
   document.querySelectorAll('.reveal').forEach(function(el){io?io.observe(el):el.classList.add('in')});
+
+  // Вёрстка плиток: без дыр и без одинокой последней плитки в ряду — подбираем минимум растяжек (span) и ставим явные позиции.
+  // Без JS остаётся обычная раскладка grid-auto-flow:dense.
+  function packGrid(g,o){
+    var kids=[].slice.call(g.children); kids.forEach(function(k){k.style.gridArea=''}); if(kids.length<2) return;
+    var cols=getComputedStyle(g).gridTemplateColumns.split(' ').length; if(cols<2) return;
+    var sp=function(v){var m=/span (\d+)/.exec(v); return m?+m[1]:1}, n=kids.length-1;
+    var base=kids.map(function(k){var s=getComputedStyle(k); return [Math.min(Math.max(sp(s.gridColumnStart),sp(s.gridColumnEnd)),cols),Math.max(sp(s.gridRowStart),sp(s.gridRowEnd))]});
+    function lay(sz){ var occ=[],pos=[],busy=function(y,x){return occ[y]&&occ[y][x]!==undefined};
+      sz.forEach(function(s,i){ for(var r=0;;r++) for(var c=0;c+s[0]<=cols;c++){ var ok=true;
+        for(var y=r;y<r+s[1]&&ok;y++) for(var x=c;x<c+s[0];x++) if(busy(y,x)){ok=false;break}
+        if(ok){ for(y=r;y<r+s[1];y++){ occ[y]=occ[y]||[]; for(x=c;x<c+s[0];x++) occ[y][x]=i; } pos.push([r,c]); return; } } });
+      for(var y=0;y<occ.length;y++) for(var x=0;x<cols;x++) if(!busy(y,x)) return null;
+      var row=occ[pos[n][0]]; return {pos:pos,alone:row.every(function(v){return v===n})}; }
+    var best=null;
+    function test(sz,cost){ var L=lay(sz); if(!L) return; var s=cost+(L.alone?1.5:0); if(!best||s<best.s) best={s:s,sz:sz.slice(),L:L}; }
+    function opts(i,s){ var r=[]; if(s[0]===1&&s[1]===1){ r.push([[1,2],o.tall]); if(cols>1) r.push([[2,1],o.wide]); } else if(s[0]===1&&s[1]===2) r.push([[1,1],2]); return r; }
+    function dfs(from,left,sz,cost){ test(sz,cost); if(!left||(best&&best.s===0)) return;
+      for(var i=from;i<=n;i++){ if(i===0&&o.keep) continue; opts(i,sz[i]).forEach(function(op){ var keep=sz[i]; sz[i]=op[0]; dfs(i+1,left-1,sz,cost+op[1]+.05*(n-i)/n); sz[i]=keep; }); } }
+    dfs(0,3,base.slice(),0);
+    if(!best||best.s===0) return;
+    kids.forEach(function(k,i){ var p=best.L.pos[i],s=best.sz[i]; k.style.gridArea=(p[0]+1)+' / '+(p[1]+1)+' / span '+s[1]+' / span '+s[0]; });
+  }
+  function packAll(){ document.querySelectorAll('.gallery').forEach(function(g){ packGrid(g,{tall:1,wide:1.2,keep:0}); }); document.querySelectorAll('.reviews').forEach(function(g){ packGrid(g,{tall:1.5,wide:1,keep:0}); }); }
+  packAll(); window.addEventListener('load',packAll); window.addEventListener('resize',function(){ clearTimeout(packAll.t); packAll.t=setTimeout(packAll,150); });
 </script>
 </body>
 </html>

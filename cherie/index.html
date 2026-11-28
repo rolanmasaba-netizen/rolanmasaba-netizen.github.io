@@ -40,10 +40,12 @@
   nav .nav-call{margin-left:auto;background:var(--grad);color:#fff;white-space:nowrap;text-decoration:none;font-weight:900;padding:9px 16px;border-radius:99px;font-size:15px}
 
   .hero{position:relative;min-height:100svh;display:flex;align-items:flex-end;color:#fff;overflow:hidden;background:var(--dark)}
-  .slides img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.12);transition:opacity 1.4s ease,transform 7s ease-out}
-  .slides img.on{opacity:1;transform:scale(1)}
+  .slides img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;visibility:hidden;transform:scale(1.12);transition:transform 7s ease-out}
+  .slides img.on{visibility:visible;transform:scale(1)}
   .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.25) 0%,rgba(0,0,0,0) 30%,rgba(0,0,0,.35) 55%,color-mix(in srgb,var(--dark) 96%,transparent) 100%)}
   .hero .wrap{position:relative;z-index:1;padding-bottom:40px;width:100%}
+  /* мобильный: hero = экран минус плашка+меню (~108px), кнопки выше липкой панели звонка .fab (~68px) */
+  @media (max-width:759px){.hero{min-height:calc(100svh - 108px)} .hero .wrap{padding-bottom:calc(96px + env(safe-area-inset-bottom))}}
   .badge{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.2);backdrop-filter:blur(8px);border-radius:99px;padding:7px 14px;font-size:14px;font-weight:800}
   .dot{width:9px;height:9px;border-radius:50%;background:#7ef09a;box-shadow:0 0 0 0 rgba(126,240,154,.7);animation:pulse 2s infinite}
   .dot.closed{background:#ffad98;animation:none}
@@ -189,7 +191,7 @@
   .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);background:#222;color:#fff;padding:12px 18px;border-radius:14px;font-weight:700;font-size:15px;opacity:0;pointer-events:none;transition:all .25s;z-index:120;white-space:nowrap}
   .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
   .btn:focus-visible,.dish:focus-visible,.tab:focus-visible,.gallery button:focus-visible,nav a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-  .reveal{opacity:0;transform:translateY(24px);transition:opacity .7s,transform .7s} .reveal.in{opacity:1;transform:none}
+  .reveal{transform:translateY(24px);transition:transform .7s} .reveal.in{transform:none}
   @media (min-width:760px){
     body{padding-bottom:0} .fab{display:none}
     .ratings{grid-template-columns:repeat(2,minmax(0,300px))}
@@ -227,7 +229,7 @@
 </nav>
 
 <header class="hero" id="top">
-  <div class="slides"><img class="on" src="img/hall.jpg" alt="Зал ресторана Chérie: кирпичные стены, люстры, плитка" style="object-position:50% 50%"><img src="img/breakfast.jpg" alt="" loading="lazy" style="object-position:50% 50%"><img src="img/window.jpg" alt="" loading="lazy" style="object-position:50% 50%"><img src="img/shakshuka.jpg" alt="" loading="lazy" style="object-position:50% 50%"><img src="img/table.jpg" alt="" loading="lazy" style="object-position:50% 50%"></div>
+  <div class="slides"><img class="on" src="img/hall.jpg" alt="Зал ресторана Chérie: кирпичные стены, люстры, плитка" style="object-position:50% 50%"><img src="img/breakfast.jpg" alt="" style="object-position:50% 50%"><img src="img/window.jpg" alt="" style="object-position:50% 50%"><img src="img/shakshuka.jpg" alt="" style="object-position:50% 50%"><img src="img/table.jpg" alt="" style="object-position:50% 50%"></div>
   <div class="wrap">
     <span class="badge"><span class="dot" id="dot"></span><span id="status">Пн–Чт, Вс 09:00–23:00 · Пт–Сб 09:00–24:00</span></span>
     <h1 style="--n:6">Chérie</h1>
@@ -389,7 +391,7 @@
 
 <div class="fab">
   <a class="btn btn-main" href="tel:+79373552002">📞 Позвонить</a>
-  <a class="btn sq" href="#dishes" aria-label="Меню">📖</a>
+  <a class="btn sq" href="#dishes" aria-label="К блюдам">📖</a>
   <a class="btn sq" href="https://yandex.ru/maps/org/ch_rie/192614517145/?rtext=~54.72355,55.947165" target="_blank" rel="noopener" aria-label="Маршрут">📍</a>
 </div>
 
@@ -415,14 +417,17 @@
 <div class="toast" id="toast"></div>
 
 <script>
-  var PHONE='+7 937 355-20-02', OPEN=540, CLOSE=[1380, 1380, 1380, 1380, 1380, 1440, 1440]; var _n=new Date(), _d=new Date(_n.getTime()+_n.getTimezoneOffset()*6e4+5*36e5).getDay(), OPENW=OPEN.length?OPEN:null; if(CLOSE.length) CLOSE=CLOSE[_d]; if(OPENW) OPEN=OPENW[_d]; // минуты, время Уфы (UTC+5)
+  var PHONE='+7 937 355-20-02', OPEN=540, CLOSE=[1380, 1380, 1380, 1380, 1380, 1440, 1440]; // минуты, время Уфы (UTC+5); массивы — с воскресенья
   (function(){
-    if(OPEN<0){ document.getElementById('dot').style.display='none'; return; } // часы не подтверждены — статус не показываем
-    var n=new Date(), u=new Date(n.getTime()+n.getTimezoneOffset()*6e4+5*36e5), m=u.getHours()*60+u.getMinutes();
-    var open = (m>=OPEN&&m<CLOSE) || (CLOSE>1440 && m<CLOSE-1440);
-    var p2=function(x){return (x<10?'0':'')+x}, cl=CLOSE===1440?'24:00':p2(Math.floor((CLOSE%1440)/60))+':'+p2(CLOSE%60);
-    document.getElementById('status').textContent = open ? 'Открыто до '+cl : 'Закрыто · откроемся в '+(function(){ var o=(OPENW && m>=OPEN)?OPENW[(_d+1)%7]:OPEN; return p2(Math.floor(o/60))+':'+p2(o%60); })();
-    if(!open) document.getElementById('dot').classList.add('closed');
+    if(!OPEN.length && OPEN<0){ document.getElementById('dot').style.display='none'; return; } // часы не подтверждены
+    var n=new Date(), u=new Date(n.getTime()+n.getTimezoneOffset()*6e4+5*36e5), d=u.getDay(), pd=(d+6)%7, m=u.getHours()*60+u.getMinutes();
+    var oAt=function(k){return OPEN.length?OPEN[k]:OPEN}, cAt=function(k){return CLOSE.length?CLOSE[k]:CLOSE};
+    var p2=function(x){return (x<10?'0':'')+x}, f=function(x){return x===1440?'24:00':p2(Math.floor((x%1440)/60))+':'+p2(x%60)};
+    var cl=null;
+    if(cAt(pd)>1440 && m<cAt(pd)-1440) cl=cAt(pd);
+    else if(m>=oAt(d) && (cAt(d)>1440 || m<cAt(d))) cl=cAt(d);
+    document.getElementById('status').textContent = cl!==null ? 'Открыто до '+f(cl) : 'Закрыто · откроемся в '+f(m<oAt(d)?oAt(d):oAt((d+1)%7));
+    if(cl===null) document.getElementById('dot').classList.add('closed');
   })();
   document.querySelectorAll('.tab').forEach(function(b){b.onclick=function(){
     document.querySelectorAll('.tab').forEach(function(x){x.classList.toggle('on',x===b)});
@@ -482,6 +487,6 @@
     kids.forEach(function(k,i){ var p=best.L.pos[i],s=best.sz[i]; k.style.gridArea=(p[0]+1)+' / '+(p[1]+1)+' / span '+s[1]+' / span '+s[0]; });
   }
   function packAll(){ document.querySelectorAll('.gallery').forEach(function(g){ packGrid(g,{tall:1,wide:1.2,keep:1}); }); }
-  packAll(); window.addEventListener('resize',function(){ clearTimeout(packAll.t); packAll.t=setTimeout(packAll,150); });
+  packAll(); window.addEventListener('load',packAll); window.addEventListener('resize',function(){ clearTimeout(packAll.t); packAll.t=setTimeout(packAll,150); });
 </script>
 </body></html>

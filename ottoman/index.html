@@ -44,6 +44,8 @@
   .slides img.on{visibility:visible;transform:scale(1)}
   .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.25) 0%,rgba(0,0,0,0) 30%,rgba(0,0,0,.35) 55%,color-mix(in srgb,var(--dark) 96%,transparent) 100%)}
   .hero .wrap{position:relative;z-index:1;padding-bottom:40px;width:100%}
+  /* мобильный: hero = экран минус плашка+меню (~108px), кнопки выше липкой панели звонка .fab (~68px) */
+  @media (max-width:759px){.hero{min-height:calc(100svh - 108px)} .hero .wrap{padding-bottom:calc(96px + env(safe-area-inset-bottom))}}
   .badge{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.2);backdrop-filter:blur(8px);border-radius:99px;padding:7px 14px;font-size:14px;font-weight:800}
   .dot{width:9px;height:9px;border-radius:50%;background:#7ef09a;box-shadow:0 0 0 0 rgba(126,240,154,.7);animation:pulse 2s infinite}
   .dot.closed{background:#ffad98;animation:none}
@@ -487,6 +489,6 @@
     kids.forEach(function(k,i){ var p=best.L.pos[i],s=best.sz[i]; k.style.gridArea=(p[0]+1)+' / '+(p[1]+1)+' / span '+s[1]+' / span '+s[0]; });
   }
   function packAll(){ document.querySelectorAll('.gallery').forEach(function(g){ packGrid(g,{tall:1,wide:1.2,keep:1}); }); }
-  packAll(); window.addEventListener('resize',function(){ clearTimeout(packAll.t); packAll.t=setTimeout(packAll,150); });
+  packAll(); window.addEventListener('load',packAll); window.addEventListener('resize',function(){ clearTimeout(packAll.t); packAll.t=setTimeout(packAll,150); });
 </script>
 </body></html>
